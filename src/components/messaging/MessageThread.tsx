@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import Avatar from '../common/Avatar';
-import { useMessage, useMarkMessageAsRead } from '../../hooks/users/useMessaging';
+import { useMarkMessageAsRead } from '../../hooks/users/useMessaging';
+import { useAuth } from '../../hooks/auth';
 import type { UserSummary } from '../../types';
 
 // Message type to handle API response with _id
@@ -24,7 +25,6 @@ interface MessageWithId {
 }
 
 interface MessageThreadProps {
-  messageId?: string;
   onBack?: () => void;
   onReply?: (message: MessageWithId) => void;
   onDelete?: (messageId: string) => void;
@@ -32,43 +32,27 @@ interface MessageThreadProps {
 }
 
 const MessageThread: React.FC<MessageThreadProps> = ({
-  messageId,
   onBack,
   onReply,
   onDelete,
-  message: propMessage,
+  message,
 }) => {
-  // Fetch message if not provided as prop
-  const { data: fetchedMessage, isLoading, error } = useMessage(messageId || '');
-
-  const message = propMessage || (fetchedMessage as MessageWithId | undefined);
+  const { user } = useAuth();
 
   // Mark as read mutation
   const markAsReadMutation = useMarkMessageAsRead();
 
-  // Mark message as read when opened
+  // Mark message as read when its *recipient* opens it. The server only lets
+  // the recipient do that, so opening a message you sent used to fire a PUT
+  // that could only ever 404.
+  const recipientId = message?.recipient?._id ?? message?.recipient?.id;
+  const isRecipient = Boolean(user?.id && recipientId && String(recipientId) === String(user.id));
   useEffect(() => {
-    if (message && !message.isRead) {
+    if (message && !message.isRead && isRecipient) {
       markAsReadMutation.mutate(message._id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [message?._id, message?.isRead]);
-
-  if (isLoading) {
-    return (
-      <div className="flex justify-center p-6">
-        <p className="text-muted-foreground">Loading message...</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <Alert variant="destructive" className="m-2">
-        <AlertDescription>Failed to load message: {(error as Error).message}</AlertDescription>
-      </Alert>
-    );
-  }
+  }, [message?._id, message?.isRead, isRecipient]);
 
   if (!message) {
     return (

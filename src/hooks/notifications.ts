@@ -78,10 +78,19 @@ export function useNotificationStream(enabled: boolean): void {
         const data = JSON.parse(event.data) as { type?: string; notification?: NotificationView };
         if (data.type !== 'notification' || !data.notification) return;
         const incoming = data.notification;
-        qc.setQueryData<NotificationView[]>(KEYS.list(), (prev) =>
-          prev ? [incoming, ...prev.filter((n) => n._id !== incoming._id)] : [incoming],
+        // Prepend to every feed that is already loaded (the bell's and the
+        // page's are different keys). A feed that has not been fetched yet is
+        // left alone: seeding it with this one item made it look loaded and
+        // fresh, so opening the bell showed a single notification instead of
+        // fetching the real list.
+        qc.setQueriesData<NotificationView[]>({ queryKey: ['notifications', 'list'] }, (prev) =>
+          prev ? [incoming, ...prev.filter((n) => n._id !== incoming._id)] : prev,
         );
-        qc.setQueryData<number>(KEYS.unread(), (n) => (typeof n === 'number' ? n + 1 : 1));
+        if (typeof qc.getQueryData<number>(KEYS.unread()) === 'number') {
+          qc.setQueryData<number>(KEYS.unread(), (n) => (n ?? 0) + 1);
+        } else {
+          qc.invalidateQueries({ queryKey: KEYS.unread() });
+        }
       } catch {
         // ignore malformed frames
       }

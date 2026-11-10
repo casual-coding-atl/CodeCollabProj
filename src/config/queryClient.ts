@@ -5,6 +5,7 @@ import logger from '../utils/logger';
 // Types for query error handling
 interface QueryError {
   status?: number;
+  response?: { status?: number };
   message?: string;
 }
 
@@ -23,9 +24,12 @@ export const queryClient = new QueryClient({
       gcTime: QUERY_CONFIG.CACHE_TIME,
       // Retry failed requests
       retry: (failureCount: number, error: unknown): boolean => {
+        // Don't retry on 4xx errors (client errors). Axios puts the status on
+        // `error.response`, not on the error itself — reading only the latter
+        // meant every 401/403/404 was retried twice before the UI heard of it.
         const queryError = error as QueryError;
-        // Don't retry on 4xx errors (client errors)
-        if (queryError?.status && queryError.status >= 400 && queryError.status < 500) {
+        const status = queryError?.response?.status ?? queryError?.status;
+        if (status && status >= 400 && status < 500) {
           return false;
         }
         // Retry up to MAX_RETRIES times for other errors
@@ -42,10 +46,11 @@ export const queryClient = new QueryClient({
       refetchInterval: false, // Can be enabled per query if needed
     },
     mutations: {
-      // Retry mutations once on failure
-      retry: 1,
-      // Retry delay for mutations
-      retryDelay: QUERY_CONFIG.RETRY_DELAY_BASE,
+      // Never replay a mutation automatically. A write is not idempotent: a
+      // retried comment or message that had in fact landed is a duplicate, and
+      // a retried evaluation is a second Claude call and a second slot out of
+      // the member's daily five.
+      retry: false,
       // Global mutation error handler
       onError: (error: unknown): void => {
         logger.error('Mutation error:', error);
