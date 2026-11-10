@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { handler, json, requireUser, query } from '../server/http';
+import { handler, json, requireUser, query, escapeRegExp } from '../server/http';
 import { connectDB } from '../server/db';
 import { Project } from '../server/models';
 
@@ -15,10 +15,7 @@ import { Project } from '../server/models';
  * Same populate('owner','_id username') + sort({ createdAt: -1 }) + raw-doc shape.
  */
 
-// Escape regex metacharacters so a search term matches literally (prevents ReDoS).
-function escapeRegExp(value: string): string {
-  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+const PROJECT_STATUSES = ['ideation', 'in_progress', 'completed'];
 
 export const Route = createFileRoute('/api/projects')({
   server: {
@@ -93,7 +90,7 @@ export const Route = createFileRoute('/api/projects')({
         }
         if (
           body.status !== undefined &&
-          !['ideation', 'in_progress', 'completed'].includes(body.status as string)
+          !PROJECT_STATUSES.includes(body.status as string)
         ) {
           errors.push({
             type: 'field',
@@ -144,6 +141,9 @@ export const Route = createFileRoute('/api/projects')({
           title,
           description,
           image: null,
+          // Validated above. Spelled out rather than left to the schema default:
+          // Mongoose skips a default when the key is present but undefined.
+          status: body.status ?? 'ideation',
           technologies: parsedTechnologies,
           githubUrl,
           liveUrl,
