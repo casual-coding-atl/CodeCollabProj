@@ -105,8 +105,6 @@ export const projectsService: ProjectsServiceInterface = {
   // Get all projects
   getAll: async (filters: ProjectFilters = {}): Promise<Project[]> => {
     try {
-      console.log('📊 ProjectsService.getAll called with filters:', filters);
-
       const params = new URLSearchParams();
       Object.keys(filters).forEach((key) => {
         const value = filters[key];
@@ -116,10 +114,8 @@ export const projectsService: ProjectsServiceInterface = {
       });
 
       const url = params.toString() ? `/projects?${params}` : '/projects';
-      console.log('📊 Making API call to:', url);
 
       const response = await api.get<Project[]>(url);
-      console.log('📊 ProjectsService.getAll response:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ ProjectsService.getAll error:', error);

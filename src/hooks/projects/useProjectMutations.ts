@@ -48,8 +48,6 @@ export const useCreateProject = (): UseMutationResult<
 
       // Invalidate all project lists to ensure consistency
       invalidateQueries.projectLists();
-
-      console.log('✅ Project created successfully:', newProject);
     },
     onError: (error: Error) => {
       console.error('❌ Failed to create project:', error);
@@ -122,8 +120,6 @@ export const useUpdateProject = (): UseMutationResult<
           );
         }
       );
-
-      console.log('✅ Project updated successfully:', updatedProject);
     },
     onSettled: (
       _data: Project | undefined,
@@ -195,8 +191,6 @@ export const useDeleteProject = (): UseMutationResult<
 
       // Invalidate project lists to ensure consistency
       invalidateQueries.projectLists();
-
-      console.log('✅ Project deleted successfully');
     },
   });
 };

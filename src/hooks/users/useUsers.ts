@@ -1,7 +1,7 @@
 import { useQuery, UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
-import { usersService, UserSearchParams, UserStats } from '../../services/usersService';
+import { usersService, UserSearchParams } from '../../services/usersService';
 import { queryKeys } from '../../config/queryClient';
-import type { User, Project } from '../../types';
+import type { User } from '../../types';
 
 /**
  * Query options type for users list hook
@@ -12,22 +12,6 @@ type UsersQueryOptions = Omit<UseQueryOptions<User[], Error>, 'queryKey' | 'quer
  * Query options type for single user hook
  */
 type UserQueryOptions = Omit<UseQueryOptions<User, Error>, 'queryKey' | 'queryFn' | 'enabled'>;
-
-/**
- * Query options type for user projects hook
- */
-type UserProjectsQueryOptions = Omit<
-  UseQueryOptions<Project[], Error>,
-  'queryKey' | 'queryFn' | 'enabled'
->;
-
-/**
- * Query options type for user stats hook
- */
-type UserStatsQueryOptions = Omit<
-  UseQueryOptions<UserStats, Error>,
-  'queryKey' | 'queryFn' | 'enabled'
->;
 
 /**
  * Hook for fetching all users
@@ -77,44 +61,6 @@ export const useUserSearch = (
     enabled: !!searchParams.search, // Only run if there's a search query
     staleTime: 2 * 60 * 1000, // Consider fresh for 2 minutes
     gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
-    ...options,
-  });
-};
-
-/**
- * Hook for fetching user's projects
- * @param userId - The user ID to fetch projects for
- * @param options - Additional query options
- */
-export const useUserProjects = (
-  userId: string | undefined,
-  options: UserProjectsQueryOptions = {}
-): UseQueryResult<Project[], Error> => {
-  return useQuery({
-    queryKey: queryKeys.users.projects(userId ?? ''),
-    queryFn: () => usersService.getUserProjects(userId as string),
-    enabled: !!userId, // Only run if userId exists
-    staleTime: 3 * 60 * 1000, // Consider fresh for 3 minutes
-    gcTime: 7 * 60 * 1000, // Keep in cache for 7 minutes
-    ...options,
-  });
-};
-
-/**
- * Hook for fetching user statistics
- * @param userId - The user ID to fetch stats for
- * @param options - Additional query options
- */
-export const useUserStats = (
-  userId: string | undefined,
-  options: UserStatsQueryOptions = {}
-): UseQueryResult<UserStats, Error> => {
-  return useQuery({
-    queryKey: queryKeys.users.stats(userId ?? ''),
-    queryFn: () => usersService.getUserStats(userId as string),
-    enabled: !!userId, // Only run if userId exists
-    staleTime: 10 * 60 * 1000, // Consider fresh for 10 minutes
-    gcTime: 15 * 60 * 1000, // Keep in cache for 15 minutes
     ...options,
   });
 };

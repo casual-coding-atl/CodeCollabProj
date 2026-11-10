@@ -73,7 +73,6 @@ const Comments: React.FC<CommentsProps> = ({ projectId }) => {
         { commentId, commentData: { projectId, content: editContent } },
         {
           onSuccess: (data) => {
-            console.log('✅ Comment updated successfully:', data);
             setEditingComment(null);
             setEditContent('');
           },

@@ -33,8 +33,6 @@ export const useJoinProject = (): UseMutationResult<JoinLeaveResponse, Error, st
           );
         }
       );
-
-      console.log('✅ Successfully joined project:', updatedProject);
     },
     onError: (error: Error) => {
       console.error('❌ Failed to join project:', error);
@@ -67,8 +65,6 @@ export const useLeaveProject = (): UseMutationResult<JoinLeaveResponse, Error, s
           );
         }
       );
-
-      console.log('✅ Successfully left project:', updatedProject);
     },
     onError: (error: Error) => {
       console.error('❌ Failed to leave project:', error);
@@ -92,8 +88,6 @@ export const useRequestCollaboration = (): UseMutationResult<
     onSuccess: (data: CollaborationResponse, projectId: string) => {
       // Invalidate the project detail to refresh collaboration requests
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.detail(projectId) });
-
-      console.log('✅ Collaboration request sent successfully:', data);
     },
     onError: (error: Error) => {
       console.error('❌ Failed to send collaboration request:', error);
@@ -120,8 +114,6 @@ export const useHandleCollaborationRequest = (): UseMutationResult<
 
       // Update the project in any project lists
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.lists() });
-
-      console.log('✅ Collaboration request handled successfully:', data);
     },
     onError: (error: Error) => {
       console.error('❌ Failed to handle collaboration request:', error);

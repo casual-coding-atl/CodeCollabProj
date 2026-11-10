@@ -1,5 +1,5 @@
 import api from '../utils/api';
-import type { User, Message, Project } from '../types';
+import type { User, Message } from '../types';
 
 /**
  * User search parameters
@@ -20,16 +20,6 @@ export interface SendMessageData {
   recipientId: string;
   subject: string;
   content: string;
-}
-
-/**
- * User statistics
- */
-export interface UserStats {
-  projectCount: number;
-  collaborationCount: number;
-  followerCount: number;
-  followingCount: number;
 }
 
 /**
@@ -57,14 +47,6 @@ export interface AvatarUploadResponse {
 }
 
 /**
- * Follow toggle response
- */
-export interface FollowResponse {
-  message: string;
-  isFollowing: boolean;
-}
-
-/**
  * Users service interface
  */
 export interface UsersServiceInterface {
@@ -73,19 +55,12 @@ export interface UsersServiceInterface {
   getMyProfile: () => Promise<User>;
   updateProfile: (profileData: Partial<User>) => Promise<ProfileUpdateResponse>;
   search: (searchParams: UserSearchParams) => Promise<User[]>;
-  getUserProjects: (userId: string) => Promise<Project[]>;
   sendMessage: (messageData: SendMessageData) => Promise<MessageResponse>;
   getMessages: (type?: string) => Promise<Message[]>;
   markMessageAsRead: (messageId: string) => Promise<MessageResponse>;
-  getMessageById: (messageId: string) => Promise<Message>;
   deleteMessage: (messageId: string) => Promise<MessageResponse>;
-  uploadProfileImage: (imageFile: File) => Promise<AvatarUploadResponse>;
   uploadAvatar: (formData: FormData) => Promise<AvatarUploadResponse>;
   deleteAvatar: () => Promise<MessageResponse>;
-  getUserStats: (userId: string) => Promise<UserStats>;
-  toggleFollow: (userId: string) => Promise<FollowResponse>;
-  getFollowers: (userId: string) => Promise<User[]>;
-  getFollowing: (userId: string) => Promise<User[]>;
 }
 
 /**
@@ -133,10 +108,6 @@ export const usersService: UsersServiceInterface = {
   },
 
   // Get user's projects
-  getUserProjects: async (userId: string): Promise<Project[]> => {
-    const response = await api.get<Project[]>(`/users/${userId}/projects`);
-    return response.data;
-  },
 
   // Send message to user
   sendMessage: async (messageData: SendMessageData): Promise<MessageResponse> => {
@@ -157,10 +128,6 @@ export const usersService: UsersServiceInterface = {
   },
 
   // Get message by ID
-  getMessageById: async (messageId: string): Promise<Message> => {
-    const response = await api.get<Message>(`/users/messages/${messageId}`);
-    return response.data;
-  },
 
   // Delete message
   deleteMessage: async (messageId: string): Promise<MessageResponse> => {
@@ -169,17 +136,6 @@ export const usersService: UsersServiceInterface = {
   },
 
   // Upload profile image
-  uploadProfileImage: async (imageFile: File): Promise<AvatarUploadResponse> => {
-    const formData = new FormData();
-    formData.append('profileImage', imageFile);
-
-    const response = await api.post<AvatarUploadResponse>('/users/profile/image', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    return response.data;
-  },
 
   // Upload avatar
   uploadAvatar: async (formData: FormData): Promise<AvatarUploadResponse> => {
@@ -198,28 +154,12 @@ export const usersService: UsersServiceInterface = {
   },
 
   // Get user statistics
-  getUserStats: async (userId: string): Promise<UserStats> => {
-    const response = await api.get<UserStats>(`/users/${userId}/stats`);
-    return response.data;
-  },
 
   // Follow/unfollow user (if implemented)
-  toggleFollow: async (userId: string): Promise<FollowResponse> => {
-    const response = await api.post<FollowResponse>(`/users/${userId}/follow`);
-    return response.data;
-  },
 
   // Get user's followers
-  getFollowers: async (userId: string): Promise<User[]> => {
-    const response = await api.get<User[]>(`/users/${userId}/followers`);
-    return response.data;
-  },
 
   // Get users that user is following
-  getFollowing: async (userId: string): Promise<User[]> => {
-    const response = await api.get<User[]>(`/users/${userId}/following`);
-    return response.data;
-  },
 };
 
 export default usersService;
