@@ -9,7 +9,7 @@ import { Comment } from '../server/models';
  *   DELETE → commentController.deleteComment   (comment owner only)
  *
  * Ownership is checked against `comment.userId`. Updated comment is returned with
- * `userId` populated ('username email'), matching Express + the client `Comment`.
+ * `userId` populated ('username').
  */
 export const Route = createFileRoute('/api/projects/$id/comments/$commentId')({
   server: {
@@ -50,7 +50,7 @@ export const Route = createFileRoute('/api/projects/$id/comments/$commentId')({
 
         comment.content = content;
         await comment.save();
-        await comment.populate('userId', 'username email');
+        await comment.populate('userId', 'username');
 
         return json(comment);
       }),

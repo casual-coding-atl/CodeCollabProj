@@ -145,8 +145,8 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profile, profileError }) => {
     const file = event.target.files?.[0];
     if (file) {
       // Validate file type
-      if (!file.type.startsWith('image/')) {
-        setValidationError('Please select an image file');
+      if (!['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.type)) {
+        setValidationError('Please select a PNG, JPEG, GIF or WebP image');
         return;
       }
 
@@ -270,7 +270,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ profile, profileError }) => {
                   type="file"
                   ref={fileInputRef}
                   onChange={handleAvatarChange}
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/gif,image/webp"
                   style={{ display: 'none' }}
                 />
                 <div className="flex gap-2">
