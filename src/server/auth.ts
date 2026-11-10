@@ -86,8 +86,9 @@ type GithubProfile = { login?: string | null; email?: string | null };
  * boots fine.
  *
  * GitHub now signs members **in and up**: an identity GitHub vouches for and
- * this app has never seen becomes a member here, and one it recognises by
- * verified email is linked onto the account that already exists. (It was
+ * this app has never seen becomes a member here. One whose email matches an
+ * existing account is *refused*, never merged (`disableImplicitLinking` below);
+ * linking happens only from /security, already signed in. (It was
  * linking-only for one release — `disableSignUp` + a disabled
  * `/sign-in/social` — while the sign-in UI was still being built.)
  *
@@ -570,14 +571,20 @@ let cached: Promise<Auth> | undefined;
 /** The shared Better Auth instance, built once the Mongo connection is up. */
 export function getAuth(): Promise<Auth> {
   if (!cached) {
-    cached = connectDB().then(() => {
-      // Mongoose bundles the mongodb driver v6 while the app depends on v7; the
-      // two `Db` types are structurally incompatible but wire-identical at
-      // runtime.
-      const db = mongoose.connection.db as unknown as Db;
-      if (!db) throw new Error('MongoDB connection not ready');
-      return buildAuth(mongodbAdapter(db));
-    });
+    cached = connectDB()
+      .then(() => {
+        // Mongoose bundles its own copy of the mongodb driver, so its `Db` type
+        // is not the one the adapter imports — same class at runtime.
+        const db = mongoose.connection.db as unknown as Db;
+        if (!db) throw new Error('MongoDB connection not ready');
+        return buildAuth(mongodbAdapter(db));
+      })
+      .catch((err) => {
+        // Same reasoning as connectDB: a failed build must be retried on the
+        // next request, not remembered.
+        cached = undefined;
+        throw err;
+      });
   }
   return cached;
 }

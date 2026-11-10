@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { handler, json, error, query } from '../server/http';
+import { handler, json, error, query, escapeRegExp } from '../server/http';
 import { connectDB } from '../server/db';
 import { Project } from '../server/models';
 
@@ -9,10 +9,6 @@ import { Project } from '../server/models';
  * escaped regex, populate('owner','_id username'), sort({ createdAt: -1 }).
  * STATIC `/search` takes precedence over `/$id` automatically.
  */
-
-function escapeRegExp(value: string): string {
-  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 export const Route = createFileRoute('/api/projects/search')({
   server: {

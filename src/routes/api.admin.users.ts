@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { handler, json, requireRole, query } from '../server/http';
+import { handler, json, requireRole, query, escapeRegExp } from '../server/http';
 import { connectDB } from '../server/db';
 import { User } from '../server/models';
 
@@ -24,8 +24,8 @@ export const Route = createFileRoute('/api/admin/users')({
         await connectDB();
 
         const q = query(request);
-        const page = parseInt(q.get('page') || '', 10) || 1;
-        const limit = parseInt(q.get('limit') || '', 10) || 20;
+        const page = Math.max(1, parseInt(q.get('page') || '', 10) || 1);
+        const limit = Math.min(100, Math.max(1, parseInt(q.get('limit') || '', 10) || 20));
         const skip = (page - 1) * limit;
         const search = q.get('search');
         const role = q.get('role');
@@ -35,11 +35,14 @@ export const Route = createFileRoute('/api/admin/users')({
         const filter: Record<string, unknown> = {};
 
         if (search) {
+          // Literal match: an unescaped term made `a+b@x.com` or `(` either
+          // miss or throw a 500 out of Mongo's regex compiler.
+          const safe = escapeRegExp(search);
           filter.$or = [
-            { username: { $regex: search, $options: 'i' } },
-            { email: { $regex: search, $options: 'i' } },
-            { firstName: { $regex: search, $options: 'i' } },
-            { lastName: { $regex: search, $options: 'i' } },
+            { username: { $regex: safe, $options: 'i' } },
+            { email: { $regex: safe, $options: 'i' } },
+            { firstName: { $regex: safe, $options: 'i' } },
+            { lastName: { $regex: safe, $options: 'i' } },
           ];
         }
 

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { handler, json, requireUser, query } from '../server/http';
+import { handler, json, requireUser, query, escapeRegExp } from '../server/http';
 import { connectDB } from '../server/db';
 import { User } from '../server/models';
 
@@ -15,11 +15,6 @@ import { User } from '../server/models';
 
 const SENSITIVE_FIELDS =
   '-password -passwordResetToken -passwordResetExpires -emailVerificationToken -emailVerificationExpires';
-
-// Escape regex metacharacters so the term matches literally (prevents ReDoS).
-function escapeRegExp(value: string): string {
-  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 export const Route = createFileRoute('/api/users/search')({
   server: {
@@ -54,7 +49,7 @@ export const Route = createFileRoute('/api/users/search')({
 
         if (experience) searchCriteria.experience = experience;
         if (availability) searchCriteria.availability = availability;
-        if (location) searchCriteria.location = { $regex: location, $options: 'i' };
+        if (location) searchCriteria.location = { $regex: escapeRegExp(location), $options: 'i' };
 
         const users = await User.find(searchCriteria)
           .select(`${SENSITIVE_FIELDS} -email`)
