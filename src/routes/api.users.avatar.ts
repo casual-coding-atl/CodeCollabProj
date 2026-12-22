@@ -18,6 +18,11 @@ const SENSITIVE_FIELDS =
   '-password -passwordResetToken -passwordResetExpires -emailVerificationToken -emailVerificationExpires';
 const MAX_BYTES = 5 * 1024 * 1024; // 5MB
 
+// Raster formats only. `image/*` would let `image/svg+xml` through, and an SVG
+// is a document: served back from this origin by GET /api/users/avatar/:id it
+// runs its own <script> with the viewer's session — stored XSS by avatar.
+const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+
 async function deleteAvatarFile(profileImage: unknown) {
   if (typeof profileImage !== 'string' || !/^[0-9a-fA-F]{24}$/.test(profileImage)) return;
   try {
@@ -39,8 +44,8 @@ export const Route = createFileRoute('/api/users/avatar')({
         const file = (form?.get('avatar') ?? form?.get('profileImage')) as File | null;
         if (!file || typeof file.arrayBuffer !== 'function')
           return error(400, 'No image file provided');
-        if (file.type && !file.type.startsWith('image/'))
-          return error(400, 'File must be an image');
+        if (!ALLOWED_IMAGE_TYPES.includes(file.type))
+          return error(400, 'Image must be a PNG, JPEG, GIF or WebP');
 
         const buffer = Buffer.from(await file.arrayBuffer());
         if (buffer.byteLength === 0) return error(400, 'Empty file');
@@ -51,7 +56,7 @@ export const Route = createFileRoute('/api/users/avatar')({
 
         const bucket = await getAvatarBucket();
         const uploadStream = bucket.openUploadStream(file.name || `avatar-${me._id}`, {
-          contentType: file.type || 'image/png',
+          contentType: file.type,
           metadata: { userId: String(me._id) },
         });
         const fileId = uploadStream.id;

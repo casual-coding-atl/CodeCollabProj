@@ -1,12 +1,11 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 
 /**
- * ESM-native Mongoose models bound to the SAME collections the legacy Express
- * server writes to (`users`, `sessions`, `projects`). During the migration both
- * apps read/write the same data; the legacy `server/models/*.ts` files stay
- * authoritative for writes not yet migrated. These are lean projections that
- * cover exactly what the Projects slice + auth need — not a schema fork to own
- * forever, just the fields this slice touches.
+ * ESM-native Mongoose models bound to the collections the retired Express
+ * server created (`users`, `projects`, `comments`, `messages`), plus the ones
+ * this app added. The legacy-shared schemas are `strict: false` lean
+ * projections: they declare only the fields the server reads or validates and
+ * let everything else on the document round-trip untouched.
  *
  * `mongoose.models.X ?? model(...)` guards against redefinition under dev HMR.
  */
@@ -112,11 +111,18 @@ const projectSchema = new Schema(
     description: String,
     technologies: [String],
     tags: [String],
-    status: {
-      type: String,
-      enum: ['planning', 'in-progress', 'completed', 'on-hold'],
-      default: 'planning',
-    },
+    // `ideation | in_progress | completed` — the vocabulary every other layer
+    // speaks (ProjectStatus in src/types/models.ts, the create/update
+    // validators, the form, the list filter, the admin dashboard).
+    //
+    // Deliberately no `enum` here: the routes validate what comes in, and a
+    // schema enum is re-checked on *every* `project.save()`, not just when
+    // status changes. This schema used to declare planning/in-progress/on-hold,
+    // so join, leave and collaboration requests all failed with a validation
+    // error on any project whose status the app itself had written. Rows from
+    // that period still carry 'planning'; an enum would break them the same way
+    // in reverse.
+    status: { type: String, default: 'ideation' },
     owner: { type: Schema.Types.ObjectId, ref: 'User' },
     collaborators: [collaboratorSchema],
     linkedRepos: [linkedRepoSchema],
@@ -156,7 +162,10 @@ const messageSchema = new Schema(
     recipient: { type: Schema.Types.ObjectId, ref: 'User' },
     subject: String,
     content: String,
-    read: { type: Boolean, default: false },
+    // `isRead`/`readAt` are the names the legacy data, the mark-read route and
+    // the client `Message` type all use.
+    isRead: { type: Boolean, default: false },
+    readAt: { type: Date },
   },
   { collection: 'messages', strict: false, timestamps: true },
 );

@@ -21,14 +21,6 @@ type MessageType = 'inbox' | 'sent' | string;
 type MessagesQueryOptions = Omit<UseQueryOptions<Message[], Error>, 'queryKey' | 'queryFn'>;
 
 /**
- * Query options type for single message hook
- */
-type MessageQueryOptions = Omit<
-  UseQueryOptions<Message, Error>,
-  'queryKey' | 'queryFn' | 'enabled'
->;
-
-/**
  * Mutation options for send message hook
  */
 interface SendMessageOptions {
@@ -63,25 +55,6 @@ export const useMessages = (
 };
 
 /**
- * Get message by ID hook
- * @param messageId - The message ID to fetch
- * @param options - Additional query options
- */
-export const useMessage = (
-  messageId: string | undefined,
-  options: MessageQueryOptions = {}
-): UseQueryResult<Message, Error> => {
-  return useQuery({
-    queryKey: queryKeys.users.messageDetail(messageId ?? ''),
-    queryFn: () => usersService.getMessageById(messageId as string),
-    enabled: !!messageId, // Only run if messageId exists
-    staleTime: 5 * 60 * 1000, // Consider fresh for 5 minutes
-    gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
-    ...options,
-  });
-};
-
-/**
  * Send message hook
  * @param options - Custom success/error handlers
  */
@@ -91,8 +64,6 @@ export const useSendMessage = (
   return useMutation({
     mutationFn: usersService.sendMessage,
     onSuccess: (data) => {
-      console.log('✅ Message sent successfully:', data);
-
       // Invalidate messages to show the new sent message
       invalidateQueries.userMessages();
 
@@ -126,8 +97,6 @@ export const useMarkMessageAsRead = (): UseMutationResult<
   return useMutation({
     mutationFn: usersService.markMessageAsRead,
     onSuccess: (data, messageId) => {
-      console.log('✅ Message marked as read:', data);
-
       // Invalidate the specific message
       queryClient.invalidateQueries({
         queryKey: queryKeys.users.messageDetail(messageId),
@@ -154,8 +123,6 @@ export const useDeleteMessage = (
   return useMutation({
     mutationFn: usersService.deleteMessage,
     onSuccess: (data, messageId) => {
-      console.log('✅ Message deleted successfully:', messageId);
-
       // Remove the message from cache
       queryClient.removeQueries({
         queryKey: queryKeys.users.messageDetail(messageId),

@@ -148,12 +148,32 @@ const ProjectDetail: React.FC = () => {
   // pre-filled and ready for edits rather than blank.
   const [evalFormResetKey, setEvalFormResetKey] = useState<number>(0);
 
-  // Evaluation data & mutation (owner-only — server enforces access; UI tab
-  // is only rendered when isOwner is true, so results only appear for the owner).
+  // Helper to get user ID from various user object shapes
+  const getUserId = (
+    userObj: string | User | UserSummary | { _id?: string } | undefined
+  ): string | undefined => {
+    if (!userObj) return undefined;
+    if (typeof userObj === 'string') return userObj;
+    if ('_id' in userObj) return userObj._id;
+    if ('id' in userObj) return userObj.id;
+    return undefined;
+  };
+
+  // Check if current user is owner
+  const isOwner = useMemo<boolean>(() => {
+    if (!currentProject || !user) return false;
+    const userId = user.id || (user as unknown as { _id?: string })._id;
+    const ownerId = getUserId(currentProject.owner);
+    return userId === ownerId;
+  }, [currentProject, user]);
+
+  // Evaluation data & mutation. Owner-only on the server, so only the owner
+  // asks: fetching for everyone meant a 403 (or, signed out, a 401 that also
+  // re-validated the session) on every project page view.
   const {
     data: evaluations = [],
     isLoading: evaluationsLoading,
-  } = useProjectEvaluations(projectId);
+  } = useProjectEvaluations(isOwner ? projectId : undefined);
   const requestEvaluationMutation = useRequestEvaluation();
 
   const handleRequestEvaluation = useCallback(
@@ -178,26 +198,9 @@ const ProjectDetail: React.FC = () => {
     [projectId, requestEvaluationMutation],
   );
 
-  // Helper to get user ID from various user object shapes
-  const getUserId = (
-    userObj: string | User | UserSummary | { _id?: string } | undefined
-  ): string | undefined => {
-    if (!userObj) return undefined;
-    if (typeof userObj === 'string') return userObj;
-    if ('_id' in userObj) return userObj._id;
-    if ('id' in userObj) return userObj.id;
-    return undefined;
-  };
-
   // Compute collaboration status
   const collaborationStatus = useMemo<CollaboratorStatus | null>(() => {
     if (!currentProject || !user) return null;
-
-    console.log('🔍 Checking collaboration status:', {
-      projectId: currentProject._id,
-      userId: user.id || (user as unknown as { _id?: string })._id,
-      collaborators: currentProject.collaborators,
-    });
 
     const userId = user.id || (user as unknown as { _id?: string })._id;
     const userCollaboration = currentProject.collaborators?.find((collab) => {
@@ -205,22 +208,10 @@ const ProjectDetail: React.FC = () => {
       return collabUserId === userId;
     });
 
-    console.log('🤝 User collaboration found:', userCollaboration);
     return userCollaboration?.status || null;
   }, [currentProject, user]);
 
-  // Check if current user is owner
-  const isOwner = useMemo<boolean>(() => {
-    if (!currentProject || !user) return false;
-    const userId = user.id || (user as unknown as { _id?: string })._id;
-    const ownerId = getUserId(currentProject.owner);
-    return userId === ownerId;
-  }, [currentProject, user]);
-
   const handleEdit = (): void => {
-    console.log('🔧 Edit button clicked for project:', projectId);
-    console.log('👤 Current user:', user);
-    console.log('👑 Is owner:', isOwner);
     navigate({ to: '/projects/$projectId/edit', params: { projectId } });
   };
 
@@ -372,11 +363,6 @@ const ProjectDetail: React.FC = () => {
         <Button onClick={() => refetchProject()}>Reload Project</Button>
       </div>
     );
-  }
-
-  // Safety check for missing owner data
-  if (!currentProject.owner) {
-    console.warn('Project owner data is missing for project:', currentProject._id);
   }
 
   // Helper to get username from owner object

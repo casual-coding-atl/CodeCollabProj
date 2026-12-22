@@ -4,7 +4,6 @@ import {
   ProfileUpdateResponse,
   AvatarUploadResponse,
   MessageResponse,
-  FollowResponse,
 } from '../../services/usersService';
 import { queryKeys, invalidateQueries } from '../../config/queryClient';
 import type { User } from '../../types';
@@ -21,8 +20,6 @@ export const useUpdateProfile = (): UseMutationResult<
   return useMutation({
     mutationFn: usersService.updateProfile,
     onSuccess: (data) => {
-      console.log('✅ Profile updated successfully:', data);
-
       // Invalidate profile queries to refetch fresh data
       invalidateQueries.userProfile();
 
@@ -31,65 +28,6 @@ export const useUpdateProfile = (): UseMutationResult<
     },
     onError: (error) => {
       console.error('❌ Failed to update profile:', error);
-    },
-  });
-};
-
-/**
- * Upload profile image hook
- */
-export const useUploadProfileImage = (): UseMutationResult<
-  AvatarUploadResponse,
-  Error,
-  File,
-  unknown
-> => {
-  return useMutation({
-    mutationFn: usersService.uploadProfileImage,
-    onSuccess: (data) => {
-      console.log('✅ Profile image uploaded successfully:', data);
-
-      // Invalidate profile queries
-      invalidateQueries.userProfile();
-
-      // Also invalidate auth queries since profile image might be used there
-      invalidateQueries.auth();
-    },
-    onError: (error) => {
-      console.error('❌ Failed to upload profile image:', error);
-    },
-  });
-};
-
-/**
- * Toggle follow user hook
- */
-export const useToggleFollow = (): UseMutationResult<FollowResponse, Error, string, unknown> => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: usersService.toggleFollow,
-    onSuccess: (data, userId) => {
-      console.log('✅ Follow status toggled successfully:', data);
-
-      // Invalidate the specific user's data
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.users.detail(userId),
-      });
-
-      // Invalidate followers/following lists
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.users.followers(userId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.users.following(userId),
-      });
-
-      // Invalidate current user's following list
-      invalidateQueries.userProfile();
-    },
-    onError: (error) => {
-      console.error('❌ Failed to toggle follow status:', error);
     },
   });
 };
@@ -161,13 +99,10 @@ export const useDeleteAvatar = (): UseMutationResult<
   return useMutation({
     mutationFn: usersService.deleteAvatar as () => Promise<AvatarDeleteResponse>,
     onSuccess: (data) => {
-      console.log('✅ Avatar deleted successfully');
-
       // If response includes updated user, update both caches
       if (data && data.user) {
         queryClient.setQueryData(queryKeys.auth.currentUser(), data.user);
         queryClient.setQueryData(queryKeys.users.profile(), data.user);
-        console.log('✅ Updated both caches after avatar deletion');
       }
 
       // Invalidate profile queries

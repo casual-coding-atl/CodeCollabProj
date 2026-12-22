@@ -8,6 +8,8 @@ import { getAvatarBucket } from '../server/db';
  * Public (avatars are shown wherever a user appears). The client's Avatar
  * component points here when profileImage is a 24-hex GridFS id.
  */
+const SAFE_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+
 export const Route = createFileRoute('/api/users/avatar/$id')({
   server: {
     handlers: {
@@ -28,10 +30,17 @@ export const Route = createFileRoute('/api/users/avatar/$id')({
             .on('error', reject);
         });
 
+        // Files stored before uploads were restricted to raster types may carry
+        // any `image/*` type the uploader claimed, SVG included. Never serve
+        // those as a document this origin would execute.
+        const stored = files[0].contentType ?? '';
+        const contentType = SAFE_IMAGE_TYPES.includes(stored) ? stored : 'application/octet-stream';
+
         return new Response(Buffer.concat(chunks), {
           status: 200,
           headers: {
-            'content-type': files[0].contentType || 'image/png',
+            'content-type': contentType,
+            'x-content-type-options': 'nosniff',
             'cache-control': 'public, max-age=86400',
           },
         });

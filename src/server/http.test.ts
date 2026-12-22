@@ -14,7 +14,7 @@ vi.mock('./auth', () => ({
 vi.mock('./db', () => ({ connectDB: async () => undefined }));
 vi.mock('./models', () => ({ User: { findById } }));
 
-const { getAuthUser, requireUser, requireRole } = await import('./http');
+const { getAuthUser, requireUser, requireRole, handler, escapeRegExp } = await import('./http');
 
 type UserStub = Record<string, unknown>;
 
@@ -122,5 +122,46 @@ describe('requireRole', () => {
     signedInAs(roleless);
     const thrown = await requireRole(req(), ['admin']).catch((e: unknown) => e);
     expect((thrown as Response).status).toBe(403);
+  });
+});
+
+describe('handler', () => {
+  const ctx = { request: req(), params: {} };
+
+  it('returns a thrown Response as the response', async () => {
+    const res = await handler(async () => {
+      throw new Response('nope', { status: 401 });
+    })(ctx);
+    expect(res.status).toBe(401);
+  });
+
+  it('answers a malformed id (Mongoose CastError) with 404, not 500', async () => {
+    const res = await handler(async () => {
+      const err = new Error('Cast to ObjectId failed for value "not-an-id"');
+      err.name = 'CastError';
+      throw err;
+    })(ctx);
+    expect(res.status).toBe(404);
+  });
+
+  it('keeps the detail of an unexpected error out of the response', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await handler(async () => {
+      throw new Error('connect ECONNREFUSED mongodb://internal-host:27017');
+    })(ctx);
+    expect(res.status).toBe(500);
+    expect(JSON.stringify(await res.json())).not.toContain('internal-host');
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
+  });
+});
+
+describe('escapeRegExp', () => {
+  it('makes user input match literally', () => {
+    const term = 'a+b(c)[d].*?^$|\\{1}';
+    expect(new RegExp(escapeRegExp(term)).test(term)).toBe(true);
+    expect(new RegExp(escapeRegExp('a.c')).test('abc')).toBe(false);
+    // An unbalanced paren would otherwise throw out of the regex compiler.
+    expect(() => new RegExp(escapeRegExp('('))).not.toThrow();
   });
 });

@@ -11,7 +11,7 @@ import { commentRecipients } from '../lib/notifications';
  *   POST → commentController.createComment        (auth)
  *
  * Comments are nested under the project. Author is populated as `userId` with
- * `'username email'` (matching Express + the client `Comment` type). Raw docs
+ * `'username'` only — this endpoint is public, so the author's email stays out of it. Raw docs
  * are returned so `_id`/`projectId`/`userId` are preserved.
  * (Legacy param was `:projectId`; here the shared first dynamic segment is `$id`.)
  */
@@ -25,7 +25,7 @@ export const Route = createFileRoute('/api/projects/$id/comments')({
         if (!project) return error(404, 'Project not found');
 
         const comments = await Comment.find({ projectId: params.id })
-          .populate('userId', 'username email')
+          .populate('userId', 'username')
           .sort({ createdAt: -1 })
           .exec();
 
@@ -67,7 +67,7 @@ export const Route = createFileRoute('/api/projects/$id/comments')({
           userId: user._id,
         });
 
-        await comment.populate('userId', 'username email');
+        await comment.populate('userId', 'username');
 
         // Notify the owner + accepted collaborators (minus the author).
         await notifyMany(commentRecipients(project, String(user._id)), {

@@ -75,11 +75,22 @@ export function handler(fn: (ctx: { request: Request; params: Record<string, str
       return await fn(ctx);
     } catch (e) {
       if (e instanceof Response) return e;
+      // A malformed id in the path or body (`/api/projects/not-an-id`) makes
+      // Mongoose throw a CastError. That is the caller naming something that
+      // cannot exist, not a server fault.
+      if (e instanceof Error && e.name === 'CastError') return error(404, 'Not found');
       // eslint-disable-next-line no-console
       console.error('[api] unhandled', e);
-      return error(500, e instanceof Error ? e.message : 'Internal error');
+      // The detail stays in the log: driver and library messages can carry
+      // hostnames, collection names and query fragments.
+      return error(500, 'Internal server error');
     }
   };
+}
+
+/** Escape regex metacharacters so user input matches literally (and can't ReDoS). */
+export function escapeRegExp(value: string): string {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 export function query(request: Request): URLSearchParams {

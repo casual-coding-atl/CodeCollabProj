@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -124,24 +123,34 @@ const MermaidDiagram: React.FC<{ source: string }> = ({ source }) => {
   const [renderError, setRenderError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!containerRef.current) return;
-
-    if (!mermaidInitialised) {
-      mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'loose' });
-      mermaidInitialised = true;
-    }
-
+    let cancelled = false;
     const id = `mermaid-eval-${Math.random().toString(36).slice(2)}`;
     setRenderError(null);
 
-    mermaid
-      .render(id, source)
+    // Loaded on demand: Mermaid is by far the largest dependency in the app and
+    // only an owner looking at an evaluation with a flowchart ever needs it.
+    import('mermaid')
+      .then(({ default: mermaid }) => {
+        if (!mermaidInitialised) {
+          // 'strict', not 'loose': the diagram source is model output, written
+          // from the member's text *and* the README of whatever repository is
+          // linked. 'loose' lets that source carry HTML labels and click
+          // handlers into markup we then assign to innerHTML.
+          mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'strict' });
+          mermaidInitialised = true;
+        }
+        return mermaid.render(id, source);
+      })
       .then(({ svg }) => {
-        if (containerRef.current) containerRef.current.innerHTML = svg;
+        if (!cancelled && containerRef.current) containerRef.current.innerHTML = svg;
       })
       .catch(() => {
-        setRenderError('Flowchart could not be rendered.');
+        if (!cancelled) setRenderError('Flowchart could not be rendered.');
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [source]);
 
   if (renderError) {

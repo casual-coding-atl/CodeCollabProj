@@ -180,7 +180,7 @@ await Project.updateOne(
     $set: {
       title: TITLE,
       description: 'A project seeded for end-to-end tests.',
-      status: 'planning',
+      status: 'ideation',
       owner: user._id,
       technologies: ['TypeScript'],
       tags: ['e2e'],
@@ -202,7 +202,7 @@ await Project.updateOne(
     $set: {
       title: PRIVATE_TITLE,
       description: 'A project whose linked repository went private.',
-      status: 'planning',
+      status: 'ideation',
       owner: user._id,
       technologies: ['TypeScript'],
       tags: ['e2e'],
@@ -225,7 +225,7 @@ await Project.updateOne(
     $set: {
       title: NO_REPOS_TITLE,
       description: 'A project with no linked repositories, seeded for evaluation E2E tests.',
-      status: 'planning',
+      status: 'ideation',
       owner: user._id,
       technologies: ['JavaScript'],
       tags: ['e2e'],

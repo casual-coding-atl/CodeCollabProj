@@ -66,6 +66,8 @@ interface UseProjectResult {
 
 // Mirrors the previous inline validation (title/description) and the per-resource
 // name/url pairing rule, while preserving the exact payload shape sent to the API.
+const PROJECT_STATUSES = ['ideation', 'in_progress', 'completed'] as const;
+
 const projectSchema = z
   .object({
     title: z
@@ -82,7 +84,7 @@ const projectSchema = z
     githubUrl: z.string(),
     liveUrl: z.string(),
     resources: z.array(z.object({ name: z.string(), url: z.string() })),
-    status: z.enum(['ideation', 'in_progress', 'completed']),
+    status: z.enum(PROJECT_STATUSES),
     incentives: z.object({
       enabled: z.boolean(),
       type: z.enum(['monetary', 'equity', 'recognition', 'learning', 'other']),
@@ -150,7 +152,9 @@ const mapProjectToFormData = (initialProject: ProjectApiResponse | undefined): P
     resources: initialProject.resources?.length
       ? initialProject.resources.map((r) => ({ name: r.name, url: r.url }))
       : [{ name: '', url: '' }],
-    status: initialProject.status || 'ideation',
+    // Rows written while the schema spoke a different status vocabulary
+    // ('planning', 'in-progress', 'on-hold') must still be editable.
+    status: PROJECT_STATUSES.includes(initialProject.status) ? initialProject.status : 'ideation',
     incentives: {
       enabled: initialProject.incentives?.enabled ?? false,
       type: initialProject.incentives?.type ?? 'recognition',

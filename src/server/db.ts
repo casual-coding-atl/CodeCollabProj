@@ -21,11 +21,20 @@ const g = globalThis as unknown as GlobalWithMongoose;
 
 export function connectDB(): Promise<typeof mongoose> {
   if (!g.__ccpMongoose) {
-    g.__ccpMongoose = mongoose.connect(MONGODB_URI).then((m) => {
-      // eslint-disable-next-line no-console
-      console.log('[web] MongoDB connected');
-      return m;
-    });
+    g.__ccpMongoose = mongoose.connect(MONGODB_URI).then(
+      (m) => {
+        // eslint-disable-next-line no-console
+        console.log('[web] MongoDB connected');
+        return m;
+      },
+      (err) => {
+        // Forget a failed attempt, or one unreachable-database moment at boot
+        // is cached as a rejected promise and fails every request until the
+        // process is restarted.
+        g.__ccpMongoose = undefined;
+        throw err;
+      },
+    );
   }
   return g.__ccpMongoose;
 }
